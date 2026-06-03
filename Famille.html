@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Famille</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream: #F5EFE6;
+    --warm-white: #FBF7F2;
+    --stone: #DDD0BB;
+    --taupe: #A0845C;
+    --bark: #7A5C3A;
+    --charcoal: #5C3D1E;
+    --sage: #B89A72;
+    --blush: #C8A882;
+    --gold: #A0723A;
+    --shadow: rgba(92,61,30,0.10);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--cream); color: var(--charcoal); min-height: 100vh; overflow-x: hidden; }
+
+  .sidebar { position: fixed; left: 0; top: 0; bottom: 0; width: 240px; background: var(--charcoal); display: flex; flex-direction: column; padding: 40px 0; z-index: 100; transition: transform .3s ease; }
+  .sidebar-logo { padding: 0 32px 40px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+  .sidebar-logo h1 { font-family: 'Cormorant Garamond', serif; font-weight: 300; font-size: 22px; color: var(--warm-white); letter-spacing: 1px; }
+  .sidebar-logo span { font-size: 11px; color: var(--taupe); letter-spacing: 3px; text-transform: uppercase; font-weight: 300; }
+  .nav-section { padding: 32px 0; border-bottom: 1px solid rgba(255,255,255,0.06); }
+  .nav-label { font-size: 9px; letter-spacing: 3px; text-transform: uppercase; color: var(--taupe); padding: 0 32px 12px; }
+  .nav-item { display: flex; align-items: center; gap: 14px; padding: 12px 32px; cursor: pointer; color: rgba(255,255,255,0.5); font-size: 13.5px; font-weight: 300; transition: all .2s; border-left: 2px solid transparent; }
+  .nav-item:hover { color: var(--warm-white); background: rgba(255,255,255,0.04); }
+  .nav-item.active { color: var(--warm-white); border-left-color: var(--blush); background: rgba(200,168,130,0.12); }
+  .nav-item svg { width: 17px; height: 17px; opacity: 0.7; flex-shrink: 0; }
+  .nav-item.active svg { opacity: 1; }
+  .sidebar-footer { margin-top: auto; padding: 24px 32px 0; border-top: 1px solid rgba(255,255,255,0.06); }
+  .family-members { display: flex; gap: 8px; flex-wrap: wrap; }
+  .member-avatar { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 500; cursor: pointer; transition: transform .2s; color: var(--warm-white); }
+  .member-avatar:hover { transform: scale(1.15); }
+
+  .main { margin-left: 240px; min-height: 100vh; padding: 0 0 80px; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; padding: 28px 48px; background: var(--warm-white); border-bottom: 1px solid var(--stone); position: sticky; top: 0; z-index: 50; }
+  .topbar h2 { font-family: 'Cormorant Garamond', serif; font-weight: 400; font-size: 26px; color: var(--charcoal); }
+  .topbar-actions { display: flex; gap: 12px; align-items: center; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; border: none; border-radius: 6px; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 400; cursor: pointer; transition: all .2s; text-decoration: none; }
+  .btn-primary { background: var(--charcoal); color: var(--warm-white); }
+  .btn-primary:hover { background: var(--bark); }
+  .btn-outline { background: transparent; color: var(--charcoal); border: 1px solid var(--stone); }
+  .btn-outline:hover { border-color: var(--taupe); background: rgba(0,0,0,0.03); }
+
+  .page { display: none; }
+  .page.active { display: block; }
+  .page-content { padding: 48px; }
+  .section-header { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 32px; }
+  .section-title { font-family: 'Cormorant Garamond', serif; font-weight: 300; font-size: 38px; line-height: 1; color: var(--charcoal); }
+  .section-title em { font-style: italic; color: var(--taupe); }
+
+  .photos-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+  .photo-card { position: relative; border-radius: 8px; overflow: hidden; background: var(--stone); aspect-ratio: 4/3; cursor: pointer; transition: transform .25s ease, box-shadow .25s ease; box-shadow: 0 2px 12px var(--shadow); }
+  .photo-card:hover { transform: translateY(-4px); box-shadow: 0 12px 32px rgba(92,61,30,0.16); }
+  .photo-card .photo-overlay { position: absolute; inset: 0; background: linear-gradient(to top, rgba(92,61,30,0.75) 0%, transparent 50%); opacity: 0; transition: opacity .25s; display: flex; align-items: flex-end; padding: 16px; }
+  .photo-card:hover .photo-overlay { opacity: 1; }
+  .photo-meta { color: white; }
+  .photo-meta strong { display: block; font-size: 13px; font-weight: 500; }
+  .photo-meta span { font-size: 11px; opacity: 0.75; }
+  .photo-placeholder { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: rgba(255,255,255,0.45); background: linear-gradient(135deg, var(--stone), var(--taupe)); font-size: 12px; }
+
+  .upload-zone { border: 2px dashed var(--stone); border-radius: 12px; padding: 60px; text-align: center; margin-bottom: 40px; transition: all .2s; cursor: pointer; background: var(--warm-white); }
+  .upload-zone:hover { border-color: var(--taupe); background: rgba(160,132,92,0.04); }
+  .upload-zone h3 { font-family: 'Cormorant Garamond', serif; font-weight: 400; font-size: 22px; color: var(--charcoal); margin-bottom: 8px; }
+  .upload-zone p { font-size: 13px; color: var(--taupe); }
+
+  .journal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .journal-card { background: var(--warm-white); border-radius: 12px; padding: 32px; border: 1px solid var(--stone); position: relative; overflow: hidden; transition: box-shadow .2s; cursor: pointer; }
+  .journal-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; }
+  .journal-card.gold::before { background: var(--gold); }
+  .journal-card.sage::before { background: var(--sage); }
+  .journal-card.blush::before { background: var(--blush); }
+  .journal-card.bark::before { background: var(--bark); }
+  .journal-card:hover { box-shadow: 0 8px 32px var(--shadow); }
+  .journal-date { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--taupe); margin-bottom: 16px; }
+  .journal-quote { font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 22px; font-weight: 300; line-height: 1.5; color: var(--charcoal); margin-bottom: 20px; }
+  .journal-body { font-size: 13.5px; line-height: 1.8; color: rgba(92,61,30,0.7); }
+  .journal-footer { display: flex; align-items: center; gap: 10px; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--stone); }
+  .journal-author { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--taupe); }
+  .journal-author .avatar { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; color: white; font-weight: 500; }
+  .ai-badge { margin-left: auto; font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; background: rgba(160,114,58,0.12); color: var(--gold); padding: 4px 10px; border-radius: 20px; }
+  .journal-new-card { background: transparent; border: 2px dashed var(--stone); border-radius: 12px; padding: 32px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; cursor: pointer; min-height: 200px; transition: all .2s; color: var(--taupe); text-align: center; }
+  .journal-new-card:hover { border-color: var(--taupe); background: rgba(160,132,92,0.04); }
+  .journal-new-card h4 { font-family: 'Cormorant Garamond', serif; font-weight: 400; font-size: 20px; }
+  .journal-new-card p { font-size: 13px; }
+
+  .catalogue-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 24px; }
+  .catalogue-card { background: var(--warm-white); border-radius: 12px; overflow: hidden; border: 1px solid var(--stone); cursor: pointer; transition: all .25s; box-shadow: 0 2px 12px var(--shadow); }
+  .catalogue-card:hover { transform: translateY(-4px); box-shadow: 0 16px 40px rgba(92,61,30,0.14); }
+  .catalogue-cover { height: 180px; position: relative; overflow: hidden; }
+  .catalogue-cover-grid { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; height: 100%; gap: 2px; }
+  .catalogue-cover-item { background: var(--stone); position: relative; overflow: hidden; }
+  .catalogue-cover-item:first-child { grid-column: span 2; }
+  .catalogue-info { padding: 24px; }
+  .catalogue-info h3 { font-family: 'Cormorant Garamond', serif; font-weight: 400; font-size: 20px; margin-bottom: 6px; }
+  .catalogue-info p { font-size: 12.5px; color: var(--taupe); margin-bottom: 16px; line-height: 1.6; }
+  .catalogue-meta { display: flex; justify-content: space-between; align-items: center; }
+  .catalogue-count { font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--warm-white); background: var(--charcoal); padding: 3px 10px; border-radius: 20px; }
+  .catalogue-date { font-size: 12px; color: var(--taupe); }
+
+  .stats-strip { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--stone); border-radius: 12px; overflow: hidden; margin-bottom: 40px; background: var(--warm-white); }
+  .stat-item { padding: 24px 28px; border-right: 1px solid var(--stone); }
+  .stat-item:last-child { border-right: none; }
+  .stat-number { font-family: 'Cormorant Garamond', serif; font-size: 40px; font-weight: 300; color: var(--charcoal); line-height: 1; margin-bottom: 4px; }
+  .stat-label { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--taupe); }
+
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(92,61,30,0.45); backdrop-filter: blur(4px); z-index: 200; align-items: center; justify-content: center; padding: 40px; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--warm-white); border-radius: 16px; width: 100%; max-width: 560px; max-height: 90vh; overflow-y: auto; padding: 48px; position: relative; animation: modalIn .3s ease; }
+  @keyframes modalIn { from { opacity: 0; transform: translateY(20px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+  .modal-close { position: absolute; top: 20px; right: 20px; background: none; border: none; font-size: 22px; cursor: pointer; color: var(--taupe); width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; transition: background .2s; }
+  .modal-close:hover { background: var(--stone); }
+  .modal h3 { font-family: 'Cormorant Garamond', serif; font-weight: 400; font-size: 28px; margin-bottom: 8px; }
+  .modal p.subtitle { font-size: 13px; color: var(--taupe); margin-bottom: 28px; }
+  .form-group { margin-bottom: 20px; }
+  .form-group label { display: block; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--taupe); margin-bottom: 8px; }
+  .form-group input, .form-group textarea, .form-group select { width: 100%; padding: 12px 16px; border: 1px solid var(--stone); border-radius: 8px; background: var(--cream); font-family: 'DM Sans', sans-serif; font-size: 14px; color: var(--charcoal); outline: none; transition: border-color .2s; resize: vertical; }
+  .form-group input:focus, .form-group textarea:focus, .form-group select:focus { border-color: var(--taupe); }
+
+  .ai-suggest-btn { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; background: rgba(160,114,58,0.1); color: var(--gold); border: 1px solid rgba(160,114,58,0.3); border-radius: 20px; font-size: 12px; cursor: pointer; margin-bottom: 16px; transition: all .2s; font-family: 'DM Sans', sans-serif; }
+  .ai-suggest-btn:hover { background: rgba(160,114,58,0.2); }
+  .ai-loading { display: none; align-items: center; gap: 8px; color: var(--taupe); font-size: 13px; margin-bottom: 12px; }
+  .ai-loading.show { display: flex; }
+  .dot-pulse { display: flex; gap: 4px; }
+  .dot-pulse span { width: 5px; height: 5px; border-radius: 50%; background: var(--taupe); animation: pulse 1.2s ease-in-out infinite; }
+  .dot-pulse span:nth-child(2) { animation-delay: 0.2s; }
+  .dot-pulse span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes pulse { 0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; } 40% { transform: scale(1); opacity: 1; } }
+
+  .color-chips { display: flex; gap: 8px; margin-top: 8px; }
+  .chip { width: 28px; height: 28px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; transition: transform .15s; }
+  .chip:hover { transform: scale(1.15); }
+  .chip.selected { border-color: var(--charcoal); transform: scale(1.1); }
+
+  .welcome-banner { background: var(--charcoal); border-radius: 16px; padding: 48px; margin-bottom: 40px; position: relative; overflow: hidden; }
+  .welcome-banner::after { content: ''; position: absolute; right: -60px; top: -60px; width: 240px; height: 240px; border-radius: 50%; background: rgba(200,168,130,0.15); }
+  .welcome-banner::before { content: ''; position: absolute; right: 80px; bottom: -80px; width: 180px; height: 180px; border-radius: 50%; background: rgba(184,154,114,0.1); }
+  .welcome-banner h2 { font-family: 'Cormorant Garamond', serif; font-weight: 300; font-size: 42px; color: var(--warm-white); margin-bottom: 8px; position: relative; z-index: 1; }
+  .welcome-banner h2 em { color: var(--blush); font-style: italic; }
+  .welcome-banner p { color: rgba(251,247,242,0.5); font-size: 14px; font-weight: 300; position: relative; z-index: 1; }
+
+  .quick-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 40px; }
+  .quick-action { background: var(--warm-white); border: 1px solid var(--stone); border-radius: 12px; padding: 24px; cursor: pointer; transition: all .2s; display: flex; flex-direction: column; gap: 10px; }
+  .quick-action:hover { box-shadow: 0 8px 24px var(--shadow); transform: translateY(-2px); }
+  .quick-action-icon { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+  .quick-action h4 { font-family: 'Cormorant Garamond', serif; font-weight: 400; font-size: 17px; }
+  .quick-action p { font-size: 12.5px; color: var(--taupe); }
+  .recent-section h3 { font-family: 'Cormorant Garamond', serif; font-weight: 300; font-size: 26px; margin-bottom: 20px; }
+  .recent-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+  .recent-photo { aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: var(--stone); }
+
+  .toast { position: fixed; bottom: 32px; right: 32px; background: var(--charcoal); color: var(--warm-white); padding: 14px 24px; border-radius: 8px; font-size: 13.5px; display: flex; align-items: center; gap: 10px; box-shadow: 0 8px 32px rgba(0,0,0,0.2); opacity: 0; transform: translateY(12px); transition: all .3s; z-index: 999; pointer-events: none; }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  .hamburger { display: none; background: none; border: none; cursor: pointer; padding: 4px; }
+
+  @media (max-width: 900px) {
+    .sidebar { transform: translateX(-100%); }
+    .sidebar.open { transform: translateX(0); }
+    .main { margin-left: 0; }
+    .hamburger { display: block; }
+    .journal-grid { grid-template-columns: 1fr; }
+    .quick-actions { grid-template-columns: 1fr; }
+    .stats-strip { grid-template-columns: 1fr 1fr; }
+    .recent-row { grid-template-columns: 1fr 1fr; }
+    .page-content { padding: 24px; }
+    .topbar { padding: 20px 24px; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <h1>Famille</h1>
+    <span>Espace Famille</span>
+  </div>
+  <div class="nav-section">
+    <div class="nav-label">Navigation</div>
+    <div class="nav-item active" onclick="goTo('home')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 9.5L12 3l9 6.5V21H3V9.5z"/></svg>Accueil
+    </div>
+    <div class="nav-item" onclick="goTo('photos')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10.5" r="1.5"/><path d="M21 15l-5-5L8 17"/></svg>Photos
+    </div>
+    <div class="nav-item" onclick="goTo('journal')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 20h9M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>Journal
+    </div>
+    <div class="nav-item" onclick="goTo('catalogues')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Catalogues
+    </div>
+  </div>
+  <div class="nav-section">
+    <div class="nav-label">Famille</div>
+    <div class="nav-item" onclick="openMemberModal()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>Membres
+    </div>
+  </div>
+  <div class="sidebar-footer">
+    <div class="nav-label" style="padding:0 0 12px;">En ligne</div>
+    <div class="family-members" id="avatarList"></div>
+  </div>
+</nav>
+
+<main class="main">
+  <div class="topbar">
+    <button class="hamburger" onclick="toggleSidebar()">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5C3D1E" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+    </button>
+    <h2 id="pageTitle">Accueil</h2>
+    <div class="topbar-actions">
+      <button class="btn btn-outline" onclick="openJournalModal()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>Nouvelle entrée
+      </button>
+      <button class="btn btn-primary" onclick="openPhotoModal()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10.5" r="1.5"/></svg>Ajouter photo
+      </button>
+    </div>
+  </div>
+
+  <!-- ACCUEIL -->
+  <div class="page active" id="home">
+    <div class="page-content">
+      <div class="welcome-banner">
+        <h2>Bonjour, <em>notre Famille</em> ✦</h2>
+        <p id="todayDate"></p>
+      </div>
+      <div class="stats-strip">
+        <div class="stat-item"><div class="stat-number" id="statPhotos">6</div><div class="stat-label">Photos</div></div>
+        <div class="stat-item"><div class="stat-number" id="statJournaux">3</div><div class="stat-label">Journaux</div></div>
+        <div class="stat-item"><div class="stat-number" id="statCatalogues">3</div><div class="stat-label">Catalogues</div></div>
+        <div class="stat-item"><div class="stat-number" id="statMembres">4</div><div class="stat-label">Membres</div></div>
+      </div>
+      <div class="quick-actions">
+        <div class="quick-action" onclick="goTo('photos'); openPhotoModal()">
+          <div class="quick-action-icon" style="background:rgba(200,168,130,0.18);">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C8A882" stroke-width="1.5"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10.5" r="1.5"/><path d="M21 15l-5-5L8 17"/></svg>
+          </div>
+          <h4>Partager une photo</h4>
+          <p>Ajouter un nouveau souvenir</p>
+        </div>
+        <div class="quick-action" onclick="openJournalModal()">
+          <div class="quick-action-icon" style="background:rgba(160,114,58,0.15);">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#A0723A" stroke-width="1.5"><path d="M12 20h9M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
+          </div>
+          <h4>Créer un journal</h4>
+          <p>Écrire avec l'aide de l'IA</p>
+        </div>
+        <div class="quick-action" onclick="goTo('catalogues'); openCatalogueModal()">
+          <div class="quick-action-icon" style="background:rgba(184,154,114,0.18);">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B89A72" stroke-width="1.5"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          </div>
+          <h4>Nouveau catalogue</h4>
+          <p>Organiser mes photos</p>
+        </div>
+      </div>
+      <div class="recent-section">
+        <h3>Photos récentes</h3>
+        <div class="recent-row" id="recentPhotos"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PHOTOS -->
+  <div class="page" id="photos">
+    <div class="page-content">
+      <div class="section-header">
+        <div class="section-title">Nos <em>Photos</em></div>
+        <button class="btn btn-primary" onclick="openPhotoModal()">+ Ajouter</button>
+      </div>
+      <div class="upload-zone" onclick="openPhotoModal()">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#A0845C" stroke-width="1" style="margin:0 auto 16px;display:block;"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10.5" r="1.5"/><path d="M21 15l-5-5L8 17"/></svg>
+        <h3>Glissez vos photos ici</h3>
+        <p>ou cliquez pour choisir depuis votre appareil</p>
+      </div>
+      <div class="photos-grid" id="photosGrid"></div>
+    </div>
+  </div>
+
+  <!-- JOURNAL -->
+  <div class="page" id="journal">
+    <div class="page-content">
+      <div class="section-header">
+        <div class="section-title">Notre <em>Journal</em></div>
+        <button class="btn btn-primary" onclick="openJournalModal()">+ Nouvelle entrée</button>
+      </div>
+      <div class="journal-grid" id="journalGrid"></div>
+    </div>
+  </div>
+
+  <!-- CATALOGUES -->
+  <div class="page" id="catalogues">
+    <div class="page-content">
+      <div class="section-header">
+        <div class="section-title">Nos <em>Catalogues</em></div>
+        <button class="btn btn-primary" onclick="openCatalogueModal()">+ Créer</button>
+      </div>
+      <div class="catalogue-grid" id="catalogueGrid"></div>
+    </div>
+  </div>
+</main>
+
+<!-- Modal Photo -->
+<div class="modal-overlay" id="photoModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('photoModal')">×</button>
+    <h3>Ajouter une photo</h3>
+    <p class="subtitle">Partagez ce moment avec toute la famille</p>
+    <div class="form-group"><label>Titre du souvenir</label><input type="text" id="photoTitle" placeholder="ex. Vacances en Bretagne…"></div>
+    <div class="form-group"><label>Description</label><textarea id="photoDesc" rows="3" placeholder="Une description…"></textarea></div>
+    <div class="form-group"><label>Partagé par</label><select id="photoAuthor"></select></div>
+    <div class="form-group">
+      <label>Couleur de thème</label>
+      <div class="color-chips">
+        <div class="chip selected" style="background:#C8A882" data-color="#C8A882" onclick="selectChip(this)"></div>
+        <div class="chip" style="background:#B89A72" data-color="#B89A72" onclick="selectChip(this)"></div>
+        <div class="chip" style="background:#A0723A" data-color="#A0723A" onclick="selectChip(this)"></div>
+        <div class="chip" style="background:#7A5C3A" data-color="#7A5C3A" onclick="selectChip(this)"></div>
+        <div class="chip" style="background:#A0845C" data-color="#A0845C" onclick="selectChip(this)"></div>
+      </div>
+    </div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center" onclick="addPhoto()">Ajouter à l'album</button>
+  </div>
+</div>
+
+<!-- Modal Journal -->
+<div class="modal-overlay" id="journalModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('journalModal')">×</button>
+    <h3>Nouvelle entrée de journal</h3>
+    <p class="subtitle">L'IA peut vous aider à écrire des phrases inspirantes</p>
+    <div class="form-group"><label>Thème ou occasion</label><input type="text" id="journalTheme" placeholder="ex. Premier jour d'école, anniversaire…"></div>
+    <button class="ai-suggest-btn" onclick="generatePhrase()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+      Générer une phrase avec l'IA
+    </button>
+    <div class="ai-loading" id="aiLoading"><div class="dot-pulse"><span></span><span></span><span></span></div>L'IA réfléchit…</div>
+    <div class="form-group"><label>Citation / Phrase clé</label><textarea id="journalQuote" rows="2" placeholder="Une belle phrase pour ce souvenir…"></textarea></div>
+    <div class="form-group"><label>Texte de l'entrée</label><textarea id="journalBody" rows="4" placeholder="Racontez ce moment en quelques mots…"></textarea></div>
+    <div class="form-group"><label>Auteur</label><select id="journalAuthor"></select></div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center" onclick="addJournal()">Publier dans le journal</button>
+  </div>
+</div>
+
+<!-- Modal Catalogue -->
+<div class="modal-overlay" id="catalogueModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('catalogueModal')">×</button>
+    <h3>Créer un catalogue</h3>
+    <p class="subtitle">Organisez vos photos dans des albums thématiques</p>
+    <div class="form-group"><label>Nom du catalogue</label><input type="text" id="catName" placeholder="ex. Été 2025, Noël en famille…"></div>
+    <div class="form-group"><label>Description</label><textarea id="catDesc" rows="2" placeholder="Une courte description…"></textarea></div>
+    <div class="form-group">
+      <label>Couleur de couverture</label>
+      <div class="color-chips">
+        <div class="chip selected" style="background:#C8A882" data-color="#C8A882" onclick="selectChip(this)"></div>
+        <div class="chip" style="background:#B89A72" data-color="#B89A72" onclick="selectChip(this)"></div>
+        <div class="chip" style="background:#A0723A" data-color="#A0723A" onclick="selectChip(this)"></div>
+        <div class="chip" style="background:#7A5C3A" data-color="#7A5C3A" onclick="selectChip(this)"></div>
+        <div class="chip" style="background:#A0845C" data-color="#A0845C" onclick="selectChip(this)"></div>
+      </div>
+    </div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center" onclick="addCatalogue()">Créer le catalogue</button>
+  </div>
+</div>
+
+<!-- Modal Membres -->
+<div class="modal-overlay" id="memberModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('memberModal')">×</button>
+    <h3>Membres de la famille</h3>
+    <p class="subtitle">Gérez les membres de votre espace partagé</p>
+    <div id="memberList" style="margin-bottom:28px;"></div>
+    <div class="form-group"><label>Ajouter un membre</label><input type="text" id="newMemberName" placeholder="Prénom…"></div>
+    <div class="form-group">
+      <label>Couleur d'avatar</label>
+      <div class="color-chips" id="memberColorChips">
+        <div class="chip selected" style="background:#C8A882" data-color="#C8A882" onclick="selectChip(this)"></div>
+        <div class="chip" style="background:#B89A72" data-color="#B89A72" onclick="selectChip(this)"></div>
+        <div class="chip" style="background:#A0723A" data-color="#A0723A" onclick="selectChip(this)"></div>
+        <div class="chip" style="background:#7A5C3A" data-color="#7A5C3A" onclick="selectChip(this)"></div>
+        <div class="chip" style="background:#A0845C" data-color="#A0845C" onclick="selectChip(this)"></div>
+      </div>
+    </div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center" onclick="addMember()">Ajouter</button>
+  </div>
+</div>
+
+<div class="toast" id="toast">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>
+  <span id="toastMsg"></span>
+</div>
+
+<script>
+let members = [
+  { name: 'Maman', color: '#C8A882' },
+  { name: 'Papa',  color: '#B89A72' },
+  { name: 'Lucas', color: '#A0723A' },
+  { name: 'Emma',  color: '#A0845C' },
+];
+let photos = [
+  { title: 'Pique-nique au parc', author: 'Maman', color: '#C8A882', desc: 'Un bel après-midi ensoleillé' },
+  { title: 'Premier vélo de Lucas', author: 'Papa', color: '#B89A72', desc: 'Quelle fierté !' },
+  { title: 'Fête des grand-parents', author: 'Emma', color: '#A0723A', desc: 'Avec toute la famille' },
+  { title: 'Soirée pizza', author: 'Lucas', color: '#7A5C3A', desc: 'Notre tradition du vendredi' },
+  { title: 'Plage en Normandie', author: 'Maman', color: '#A0845C', desc: 'Vacances inoubliables' },
+  { title: 'Jardin en fleurs', author: 'Papa', color: '#C8A882', desc: 'Le printemps est arrivé' },
+];
+let journals = [
+  { quote: 'Chaque premier jour est le début d\'une nouvelle aventure.', body: 'Lucas a franchi les portes de sa nouvelle école avec le sourire. Nous sommes si fiers de lui.', author: 'Maman', color: 'gold', authorColor: '#C8A882' },
+  { quote: 'Les meilleurs souvenirs se font pieds dans l\'eau et cœur léger.', body: 'Une semaine en Bretagne, entre plages et crêperies. Des moments qui resteront gravés.', author: 'Papa', color: 'sage', authorColor: '#B89A72' },
+  { quote: 'La magie de Noël, c\'est nous.', body: 'Toute la famille réunie autour du sapin. Les enfants ont les yeux qui brillent.', author: 'Emma', color: 'blush', authorColor: '#A0845C' },
+];
+let catalogues = [
+  { name: 'Été 2025', desc: 'Vacances en Bretagne, journées plage et excursions.', color: '#B89A72', count: 18, date: 'Août 2025' },
+  { name: 'Noël en famille', desc: 'Les fêtes de fin d\'année avec toute la tribu.', color: '#A0723A', count: 12, date: 'Déc. 2025' },
+  { name: 'École & Activités', desc: 'Tous les moments forts de la vie scolaire.', color: '#C8A882', count: 24, date: 'Sept. 2025' },
+];
+
+const accents = ['gold','sage','blush','bark'];
+
+function renderAll() {
+  document.getElementById('todayDate').textContent = new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  renderAvatars(); renderPhotos(); renderJournals(); renderCatalogues();
+  renderRecentPhotos(); updateStats(); renderMemberOptions(); renderMemberList();
+}
+
+function renderAvatars() {
+  document.getElementById('avatarList').innerHTML = members.map(m =>
+    `<div class="member-avatar" style="background:${m.color}" title="${m.name}">${m.name[0]}</div>`).join('');
+}
+
+function renderPhotos() {
+  document.getElementById('photosGrid').innerHTML = photos.map(p => `
+    <div class="photo-card">
+      <div class="photo-placeholder">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10.5" r="1.5"/><path d="M21 15l-5-5L8 17"/></svg>
+      </div>
+      <div style="position:absolute;inset:0;background:linear-gradient(135deg,${p.color}cc,${p.color}66);"></div>
+      <div class="photo-overlay">
+        <div class="photo-meta"><strong>${p.title}</strong><span>${p.author} · ${p.desc}</span></div>
+      </div>
+    </div>`).join('');
+}
+
+function renderRecentPhotos() {
+  document.getElementById('recentPhotos').innerHTML = photos.slice(0,3).map(p => `
+    <div class="recent-photo" style="background:linear-gradient(135deg,${p.color}cc,${p.color}44);">
+      <div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;color:rgba(255,255,255,0.65);">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><rect x="3" y="5" width="18" height="14" rx="2"/></svg>
+        <span style="font-size:11px;text-align:center;padding:0 8px;">${p.title}</span>
+      </div>
+    </div>`).join('');
+}
+
+function renderJournals() {
+  const today = new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});
+  const cards = journals.map((j,i) => `
+    <div class="journal-card ${j.color||accents[i%4]}">
+      <div class="journal-date">${today}</div>
+      <div class="journal-quote">"${j.quote}"</div>
+      <div class="journal-body">${j.body}</div>
+      <div class="journal-footer">
+        <div class="journal-author">
+          <div class="avatar" style="background:${j.authorColor||'#A0845C'}">${j.author[0]}</div>${j.author}
+        </div>
+        <div class="ai-badge">✦ IA</div>
+      </div>
+    </div>`).join('');
+  document.getElementById('journalGrid').innerHTML = cards + `
+    <div class="journal-new-card" onclick="openJournalModal()">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#A0845C" stroke-width="1"><path d="M12 5v14M5 12h14"/></svg>
+      <h4>Nouvelle entrée</h4><p>Écrire avec l'aide de l'IA</p>
+    </div>`;
+}
+
+function renderCatalogues() {
+  const cards = catalogues.map(c => `
+    <div class="catalogue-card">
+      <div class="catalogue-cover">
+        <div class="catalogue-cover-grid">
+          <div class="catalogue-cover-item" style="background:linear-gradient(135deg,${c.color}dd,${c.color}88);display:flex;align-items:center;justify-content:center;">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.6)" stroke-width="1"><rect x="3" y="5" width="18" height="14" rx="2"/></svg>
+          </div>
+          <div class="catalogue-cover-item" style="background:${c.color}55;"></div>
+          <div class="catalogue-cover-item" style="background:${c.color}33;"></div>
+        </div>
+      </div>
+      <div class="catalogue-info">
+        <h3>${c.name}</h3><p>${c.desc}</p>
+        <div class="catalogue-meta">
+          <span class="catalogue-count">${c.count} photos</span>
+          <span class="catalogue-date">${c.date}</span>
+        </div>
+      </div>
+    </div>`).join('');
+  document.getElementById('catalogueGrid').innerHTML = cards + `
+    <div class="catalogue-card" style="display:flex;align-items:center;justify-content:center;min-height:280px;border:2px dashed #DDD0BB;background:transparent;cursor:pointer;" onclick="openCatalogueModal()">
+      <div style="text-align:center;color:#A0845C;">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" style="margin:0 auto 12px;display:block;"><path d="M12 5v14M5 12h14"/></svg>
+        <div style="font-family:'Cormorant Garamond',serif;font-size:18px;margin-bottom:6px;">Nouveau catalogue</div>
+        <div style="font-size:12px;">Organiser mes photos</div>
+      </div>
+    </div>`;
+}
+
+function renderMemberOptions() {
+  ['photoAuthor','journalAuthor'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = members.map(m => `<option>${m.name}</option>`).join('');
+  });
+}
+
+function renderMemberList() {
+  const el = document.getElementById('memberList');
+  if (!el) return;
+  el.innerHTML = members.map((m,i) => `
+    <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #DDD0BB;">
+      <div style="width:36px;height:36px;border-radius:50%;background:${m.color};display:flex;align-items:center;justify-content:center;color:white;font-size:14px;font-weight:500;">${m.name[0]}</div>
+      <span style="font-size:14px;flex:1;">${m.name}</span>
+      <button onclick="removeMember(${i})" style="background:none;border:none;cursor:pointer;color:#A0845C;font-size:20px;line-height:1;">×</button>
+    </div>`).join('');
+}
+
+function updateStats() {
+  document.getElementById('statPhotos').textContent = photos.length;
+  document.getElementById('statJournaux').textContent = journals.length;
+  document.getElementById('statCatalogues').textContent = catalogues.length;
+  document.getElementById('statMembres').textContent = members.length;
+}
+
+function goTo(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => {
+    n.classList.toggle('active', (n.getAttribute('onclick')||'').includes(`'${id}'`));
+  });
+  const titles = { home:'Accueil', photos:'Photos', journal:'Journal', catalogues:'Catalogues' };
+  document.getElementById('pageTitle').textContent = titles[id] || id;
+}
+
+function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); }
+function openPhotoModal()    { document.getElementById('photoModal').classList.add('open'); }
+function openJournalModal()  { document.getElementById('journalModal').classList.add('open'); }
+function openCatalogueModal(){ document.getElementById('catalogueModal').classList.add('open'); }
+function openMemberModal()   { renderMemberList(); document.getElementById('memberModal').classList.add('open'); }
+function closeModal(id)      { document.getElementById(id).classList.remove('open'); }
+
+document.querySelectorAll('.modal-overlay').forEach(m => {
+  m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); });
+});
+
+function selectChip(el) {
+  el.closest('.color-chips').querySelectorAll('.chip').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+}
+function getSelectedColor(container) {
+  const c = container.querySelector('.chip.selected');
+  return c ? c.dataset.color : '#A0845C';
+}
+
+function addPhoto() {
+  const title = document.getElementById('photoTitle').value.trim() || 'Nouveau souvenir';
+  const desc  = document.getElementById('photoDesc').value.trim() || '';
+  const author = document.getElementById('photoAuthor').value;
+  const color = getSelectedColor(document.getElementById('photoModal'));
+  photos.unshift({ title, author, color, desc });
+  renderPhotos(); renderRecentPhotos(); updateStats();
+  closeModal('photoModal');
+  document.getElementById('photoTitle').value = '';
+  document.getElementById('photoDesc').value = '';
+  showToast('Photo ajoutée !');
+}
+
+async function generatePhrase() {
+  const theme = document.getElementById('journalTheme').value.trim();
+  const loading = document.getElementById('aiLoading');
+  loading.classList.add('show');
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: `Tu es un assistant créatif pour un journal de famille. Génère UNE belle phrase poétique et personnalisée (20-35 mots max) pour un journal de famille sur le thème : "${theme || 'souvenir en famille'}". La phrase doit être chaleureuse, mémorable, en français. Réponds UNIQUEMENT avec la phrase, sans guillemets ni explication.` }]
+      })
+    });
+    const data = await res.json();
+    document.getElementById('journalQuote').value = data.content?.[0]?.text?.trim() || 'Les plus beaux souvenirs se partagent en famille.';
+  } catch(e) {
+    document.getElementById('journalQuote').value = 'Chaque instant partagé devient un trésor pour toujours.';
+  }
+  loading.classList.remove('show');
+}
+
+function addJournal() {
+  const quote  = document.getElementById('journalQuote').value.trim() || 'Un souvenir précieux.';
+  const body   = document.getElementById('journalBody').value.trim() || 'Un beau moment en famille.';
+  const author = document.getElementById('journalAuthor').value;
+  const authorColor = members.find(m => m.name === author)?.color || '#A0845C';
+  journals.unshift({ quote, body, author, authorColor, color: accents[journals.length % 4] });
+  renderJournals(); updateStats();
+  closeModal('journalModal');
+  ['journalTheme','journalQuote','journalBody'].forEach(id => document.getElementById(id).value = '');
+  showToast('Entrée publiée dans le journal !');
+}
+
+function addCatalogue() {
+  const name  = document.getElementById('catName').value.trim() || 'Mon catalogue';
+  const desc  = document.getElementById('catDesc').value.trim() || '';
+  const color = getSelectedColor(document.getElementById('catalogueModal'));
+  const now   = new Date().toLocaleDateString('fr-FR',{month:'short',year:'numeric'});
+  catalogues.unshift({ name, desc, color, count: 0, date: now });
+  renderCatalogues(); updateStats();
+  closeModal('catalogueModal');
+  document.getElementById('catName').value = '';
+  document.getElementById('catDesc').value = '';
+  showToast('Catalogue créé !');
+}
+
+function addMember() {
+  const name = document.getElementById('newMemberName').value.trim();
+  if (!name) return;
+  const color = getSelectedColor(document.getElementById('memberModal'));
+  members.push({ name, color });
+  renderAvatars(); renderMemberList(); renderMemberOptions(); updateStats();
+  document.getElementById('newMemberName').value = '';
+  showToast(`${name} ajouté(e) !`);
+}
+
+function removeMember(i) {
+  members.splice(i, 1);
+  renderAvatars(); renderMemberList(); renderMemberOptions(); updateStats();
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  document.getElementById('toastMsg').textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+renderAll();
+</script>
+</body>
+</html>
